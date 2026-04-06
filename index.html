@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Tanie's Hospital Center - Système Intégré</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background: #eef2f7; padding: 20px; }
+        .app-container { max-width: 1600px; margin: 0 auto; background: white; border-radius: 32px; box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15); overflow: hidden; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #0b3b5f, #1b5a7a); color: white; padding: 20px 28px; flex-wrap: wrap; }
+        .logo h1 { font-size: 1.6rem; }
+        .logo p { font-size: 0.85rem; opacity: 0.85; }
+        .user-info { display: flex; align-items: center; gap: 16px; background: rgba(255,255,255,0.15); padding: 8px 18px; border-radius: 40px; }
+        .role-badge { background: #f59e0b; padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .nav-btn, .logout-btn { background: #e11d48; border: none; padding: 6px 16px; border-radius: 40px; color: white; font-weight: bold; cursor: pointer; }
+        .nav-btn { background: #2c7a4d; margin-left: 8px; }
+        .main-content { padding: 28px 32px; }
+        .hidden { display: none !important; }
+        .section-card { background: #ffffff; border-radius: 28px; padding: 24px 28px; margin-bottom: 20px; border: 1px solid #e2edf2; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-bottom: 40px; }
+        .card { background: #f9fdfe; border-radius: 24px; padding: 20px; border: 1px solid #dce9f0; cursor: pointer; transition: 0.2s; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.1); }
+        button { background: #1e6f5c; border: none; padding: 10px 18px; border-radius: 40px; font-weight: 600; color: white; cursor: pointer; margin-top: 8px; font-size: 0.85rem; }
+        button.secondary { background: #3b82b6; }
+        button.success { background: #2c7a4d; }
+        button.danger { background: #b91c1c; }
+        button.warning { background: #d97706; }
+        button.small { padding: 6px 12px; font-size: 0.75rem; }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+        .two-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-weight: 600; color: #1e3a4b; }
+        input, select, textarea { padding: 10px 12px; border-radius: 20px; border: 1px solid #cbdde6; font-size: 0.9rem; }
+        .results-table { width: 100%; border-collapse: collapse; border-radius: 20px; overflow: hidden; }
+        .results-table th, .results-table td { border: 1px solid #dce5ec; padding: 12px 10px; text-align: left; }
+        .results-table th { background: #e9f2f5; }
+        .normal-row { background-color: #f0f9f0; }
+        .abnormal-row { background-color: #ffe8e8; }
+        .descriptive-row { background-color: #fef3c7; }
+        .status-badge { padding: 4px 12px; border-radius: 40px; font-size: 0.8rem; font-weight: bold; display: inline-block; }
+        .status-normal { background: #c8e6d9; color: #14532d; }
+        .status-abnormal { background: #fecaca; color: #991b1b; }
+        .status-descriptive { background: #fed7aa; color: #92400e; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+        .table-scroll { overflow-x: auto; }
+        .param-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; align-items: center; background: #f8fafc; padding: 12px; border-radius: 20px; }
+        .exam-item { background: #f8fafc; padding: 14px 18px; border-radius: 24px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .nav-tabs { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { background: #e2e8f0; color: #1e293b; }
+        .tab-btn.active { background: #1e6f5c; color: white; }
+        .login-demo { background: #eef2ff; border-radius: 20px; padding: 15px; margin-top: 20px; }
+        .login-demo h4 { margin-bottom: 10px; color: #1e3a4b; }
+        .login-demo li { padding: 8px 0; font-size: 0.9rem; border-bottom: 1px solid #ddd; cursor: pointer; }
+        .login-demo li:hover { background: #dbeafe; padding-left: 10px; }
+        .error-message { color: #b91c1c; background: #fee2e2; padding: 10px; border-radius: 12px; margin-top: 10px; text-align: center; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; padding: 30px; border-radius: 28px; max-width: 500px; width: 90%; }
+        .remarks-section { background: #fef9e6; border-left: 4px solid #f59e0b; padding: 15px; margin-top: 20px; border-radius: 16px; }
+        .remarks-section textarea { width: 100%; border-radius: 16px; border: 1px solid #fde68a; background: #fffbeb; }
+        .type-badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-left: 8px; }
+        .type-quantitative { background: #dbeafe; color: #1e40af; }
+        .type-qualitative { background: #dcfce7; color: #166534; }
+        .type-descriptive { background: #fed7aa; color: #92400e; }
+        .positive-badge { background: #fecaca; color: #991b1b; padding: 2px 8px; border-radius: 20px; }
+        .negative-badge { background: #c8e6d9; color: #14532d; padding: 2px 8px; border-radius: 20px; }
+        .user-card { background: #f8fafc; padding: 12px; border-radius: 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header no-print">
+        <div class="logo"><h1>🏥 Tanie's Hospital Center</h1><p>Système Intégré de Gestion</p></div>
+        <div class="user-info">
+            <span id="loggedUserName">Invité</span>
+            <span id="userRoleBadge" class="role-badge"></span>
+            <button class="nav-btn" id="navDashboardBtn" style="display:none;">📊 Dashboard</button>
+            <button class="nav-btn" id="navInventoryBtn" style="display:none;">📦 Inventaire</button>
+            <button class="logout-btn" id="logoutBtn" style="display:none;">Déconnexion</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- Login Page -->
+        <div id="loginPage" class="section-card">
+            <h2 style="text-align:center; margin-bottom:20px;">🔐 Connexion au système</h2>
+            <div class="two-columns">
+                <div class="form-group"><label>📧 Email</label><input type="email" id="loginEmail" placeholder="Entrez votre email" value="admin@thc.com"></div>
+                <div class="form-group"><label>🔒 Mot de passe</label><input type="password" id="loginPassword" placeholder="Mot de passe" value="admin123"></div>
+            </div>
+            <button id="loginBtn" style="width:100%; padding:12px;">Se connecter</button>
+            <div id="loginError" class="error-message hidden"></div>
+            <div class="login-demo">
+                <h4>👥 Comptes de démonstration :</h4>
+                <ul>
+                    <li onclick="selectUser('admin@thc.com', 'admin123')"><strong>👑 ADMIN</strong> - admin@thc.com / admin123</li>
+                    <li onclick="selectUser('tech@thc.com', 'labo123')"><strong>🔬 TECH LABO</strong> - tech@thc.com / labo123</li>
+                    <li onclick="selectUser('stock@thc.com', 'stock123')"><strong>📦 INVENTAIRE</strong> - stock@thc.com / stock123</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboardPage" class="hidden">
+            <div class="dashboard-grid" id="dashboardCards"></div>
+            <div class="card no-print"><h3>📋 Dossiers récents</h3><ul id="recentPatientsList"></ul></div>
+            <div class="card no-print"><h3>⚠️ Alertes stock</h3><ul id="stockAlertsList"></ul></div>
+        </div>
+
+        <!-- Formulaire Patient -->
+        <div id="patientFormPage" class="hidden section-card">
+            <div class="flex-between"><h2>👤 Fiche patient</h2><button id="closePatientForm" class="secondary small no-print">✖ Fermer</button></div>
+            <div class="two-columns">
+                <div class="form-group"><label>Nom *</label><input id="patientNom" placeholder="Nom"></div>
+                <div class="form-group"><label>Prénom *</label><input id="patientPrenom" placeholder="Prénom"></div>
+                <div class="form-group"><label>Date naissance</label><input id="patientBirth" type="date"></div>
+                <div class="form-group"><label>Sexe</label><select id="patientSexe"><option>Homme</option><option>Femme</option></select></div>
+                <div class="form-group"><label>Situation (Femme)</label><select id="patientMenopause" disabled><option value="non">Activité génitale</option><option value="menopause">Ménopause</option></select></div>
+                <div class="form-group"><label>Téléphone</label><input id="patientPhone" placeholder="+509 ..."></div>
+                <div class="form-group"><label>Assurance</label>
+                    <div><label><input type="radio" name="assurance" value="oui" id="assuranceOui"> Oui</label>
+                    <label><input type="radio" name="assurance" value="non" id="assuranceNon" checked> Non</label></div>
+                </div>
+                <div class="form-group hidden" id="assuranceNameField"><label>Nom assurance</label><input id="assuranceName" placeholder="Nom de l'assurance"></div>
+            </div>
+            <button id="savePatientBtn" class="no-print">💾 Enregistrer patient</button>
+        </div>
+
+        <!-- Bibliothèque d'examens -->
+        <div id="examsLibraryPage" class="hidden section-card">
+            <div class="flex-between"><h2>📚 Bibliothèque d'examens</h2><button id="closeExamsLibrary" class="secondary small no-print">Retour</button></div>
+            <div class="btn-group no-print"><button id="createNewExamBtn" class="success">➕ Créer un examen</button></div>
+            <div id="examsListContainer"></div>
+        </div>
+
+        <!-- Éditeur d'examen -->
+        <div id="examEditorPage" class="hidden section-card">
+            <div class="flex-between"><h2>✏️ Examen</h2><button id="closeEditor" class="secondary small no-print">Annuler</button></div>
+            <div class="form-group"><label>Nom de l'examen</label><input id="examName" placeholder="Ex: Hémogramme"></div>
+            <h4>Paramètres</h4>
+            <div id="parametersList"></div>
+            <button id="addParameterBtn" class="secondary small no-print">➕ Ajouter paramètre</button>
+            <div class="btn-group no-print"><button id="saveExamBtn" class="success">💾 Enregistrer</button><button id="deleteExamFromEditorBtn" class="danger small hidden">🗑️ Supprimer</button></div>
+        </div>
+
+        <!-- Réalisation d'examen -->
+        <div id="examSection" class="hidden section-card">
+            <div class="flex-between"><h2>🔬 Réaliser un examen</h2><button id="closeExamSection" class="secondary small no-print">Retour</button></div>
+            <div class="two-columns">
+                <div class="form-group"><label>Patient</label><select id="examPatientSelect"></select></div>
+                <div class="form-group"><label>Type examen</label><select id="examTypeSelect"></select></div>
+            </div>
+            <div id="examDynamicForm"></div>
+            <div class="remarks-section">
+                <label>📝 Remarques générales</label>
+                <textarea id="examRemarks" rows="3" placeholder="Ajoutez des remarques, observations complémentaires..."></textarea>
+            </div>
+            <button id="saveExamResultsBtn" class="success no-print">✅ Valider et enregistrer</button>
+        </div>
+
+        <!-- Résultat examen -->
+        <div id="resultViewPage" class="hidden section-card">
+            <div class="flex-between no-print">
+                <h2>📄 Résultat</h2>
+                <div class="btn-group">
+                    <button id="printResultBtn" class="warning">🖨️ Imprimer</button>
+                    <button id="exportPDFBtn" class="success">📄 PDF</button>
+                    <button id="exportExcelBtn" class="secondary">📊 Excel</button>
+                    <button id="closeResultView" class="secondary small">Fermer</button>
+                </div>
+            </div>
+            <div id="finalResultContainer"></div>
+        </div>
+
+        <!-- Recherche -->
+        <div id="searchPage" class="hidden section-card">
+            <div class="flex-between"><h2>🔎 Recherche</h2><button id="closeSearchBtn" class="secondary small no-print">Fermer</button></div>
+            <input type="text" id="searchNom" placeholder="Nom du patient" style="width:100%; margin-bottom:10px;">
+            <button id="performSearchBtn" class="no-print">Rechercher</button>
+            <div id="searchResultsList"></div>
+        </div>
+
+        <!-- Inventaire -->
+        <div id="inventoryPage" class="hidden section-card">
+            <div class="flex-between"><h2>📦 Inventaire</h2><button id="closeInventory" class="secondary small no-print">Retour</button></div>
+            <div class="nav-tabs no-print">
+                <button class="tab-btn active" data-tab="stock">📊 Stock</button>
+                <button class="tab-btn" data-tab="entree">📥 Entrée</button>
+                <button class="tab-btn" data-tab="sortie">📤 Sortie</button>
+                <button class="tab-btn" data-tab="fournisseurs">🏭 Fournisseurs</button>
+            </div>
+            <div id="stockTab" class="tab-content"><button id="addProductBtn" class="success small no-print">➕ Produit</button><div class="table-scroll"><table class="results-table"><thead><tr><th>Produit</th><th>Fournisseur</th><th>Qté</th><th>Péremption</th><th>Action</th></tr></thead><tbody id="inventoryList"></tbody></table></div></div>
+            <div id="entreeTab" class="tab-content hidden"><h3>Entrée</h3><div class="two-columns"><div class="form-group"><label>Produit</label><select id="entreeProduct"></select></div><div class="form-group"><label>Qté</label><input type="number" id="entreeQty"></div><div class="form-group"><label>Fournisseur</label><select id="entreeFournisseur"></select></div><div class="form-group"><label>Péremption</label><input type="date" id="entreePeremption"></div></div><button id="validateEntreeBtn" class="success no-print">Enregistrer</button></div>
+            <div id="sortieTab" class="tab-content hidden"><h3>Sortie</h3><div class="two-columns"><div class="form-group"><label>Produit</label><select id="sortieProduct"></select></div><div class="form-group"><label>Qté</label><input type="number" id="sortieQty"></div><div class="form-group"><label>Direction</label><input id="sortieDirection" placeholder="Service"></div><div class="form-group"><label>Destinataire</label><input id="sortieDestinataire" placeholder="Nom"></div></div><button id="validateSortieBtn" class="warning no-print">Enregistrer</button></div>
+            <div id="fournisseursTab" class="tab-content hidden"><button id="addFournisseurBtn" class="success small no-print">➕ Fournisseur</button><div id="fournisseursList"></div></div>
+        </div>
+
+        <!-- Gestion Utilisateurs -->
+        <div id="userManagementPage" class="hidden section-card">
+            <div class="flex-between"><h2>👥 Gestion des utilisateurs</h2><button id="closeUserManagement" class="secondary small no-print">Retour</button></div>
+            <div class="btn-group no-print"><button id="openAddUserModalBtn" class="success">➕ Nouvel utilisateur</button></div>
+            <div id="usersListContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Ajout Utilisateur -->
+<div id="addUserModal" class="modal hidden">
+    <div class="modal-content">
+        <h3>➕ Ajouter un utilisateur</h3>
+        <div class="form-group"><label>Nom complet</label><input type="text" id="newUserName"></div>
+        <div class="form-group"><label>Email</label><input type="email" id="newUserEmail"></div>
+        <div class="form-group"><label>Mot de passe</label><input type="password" id="newUserPassword"></div>
+        <div class="form-group"><label>Rôle</label><select id="newUserRole"><option value="admin">Admin</option><option value="techlabo">Tech Labo</option><option value="inventaire">Inventaire</option></select></div>
+        <div class="btn-group"><button id="confirmAddUserBtn" class="success">Enregistrer</button><button id="cancelAddUserBtn" class="secondary">Annuler</button></div>
+    </div>
+</div>
+
+<script>
+// ========== STORAGE KEYS ==========
+const STORAGE_USERS = "thc_users_final";
+const STORAGE_PATIENTS = "thc_patients_final";
+const STORAGE_EXAMS_TEMPLATES = "thc_exams_final";
+const STORAGE_PATIENT_EXAMS = "thc_patient_exams_final";
+const STORAGE_INVENTORY = "thc_inventory_final";
+const STORAGE_MOVEMENTS = "thc_movements_final";
+const STORAGE_SUPPLIERS = "thc_suppliers_final";
+
+let currentLoggedUser = null;
+let currentEditingExam = null;
+let editingParameters = [];
+let currentExamParams = [];
+
+// ========== DONNÉES PAR DÉFAUT ==========
+const DEFAULT_USERS = [
+    { id: "u1", email: "admin@thc.com", password: "admin123", name: "Dr. Jean Admin", role: "admin" },
+    { id: "u2", email: "tech@thc.com", password: "labo123", name: "Marie Tech", role: "techlabo" },
+    { id: "u3", email: "stock@thc.com", password: "stock123", name: "Pierre Stock", role: "inventaire" }
+];
+
+const DEFAULT_EXAMS = [
+    { id: "hemo_01", name: "Hémogramme complet", parameters: [
+        { param: "Globules blancs", type: "quantitative", refMale: "4.0-11.0", refFemale: "4.0-11.0", refMenopause: "4.0-11.0", unit: "x10³/µL" },
+        { param: "Hémoglobine", type: "quantitative", refMale: "13.5-17.5", refFemale: "12.0-15.5", refMenopause: "12.5-16.0", unit: "g/dL" },
+        { param: "Plaquettes", type: "quantitative", refMale: "150-400", refFemale: "150-400", refMenopause: "150-400", unit: "x10³/µL" }
+    ]},
+    { id: "covid_01", name: "Test COVID-19", parameters: [
+        { param: "SARS-CoV-2 Antigène", type: "qualitative", interpretation: "Positif = Infecté", refQuali: "Négatif" }
+    ]},
+    { id: "grossesse_01", name: "Test de Grossesse", parameters: [
+        { param: "Beta-HCG", type: "qualitative", interpretation: "Positif = Enceinte", refQuali: "Négatif" }
+    ]},
+    { id: "urine_01", name: "Examen des urines", parameters: [
+        { param: "Couleur", type: "descriptive", placeholder: "Ex: Jaune clair, Jaune foncé, Rouge" },
+        { param: "Aspect", type: "descriptive", placeholder: "Ex: Clair, Trouble" }
+    ]},
+    { id: "selles_01", name: "Examen des selles", parameters: [
+        { param: "Couleur", type: "descriptive", placeholder: "Ex: Brun, Noir, Rouge" },
+        { param: "Consistance", type: "descriptive", placeholder: "Ex: Molle, Dure, Liquide" }
+    ]}
+];
+
+// ========== FONCTIONS STORAGE ==========
+function getUsers() { return JSON.parse(localStorage.getItem(STORAGE_USERS)) || DEFAULT_USERS; }
+function saveUsers(users) { localStorage.setItem(STORAGE_USERS, JSON.stringify(users)); }
+function getPatients() { return JSON.parse(localStorage.getItem(STORAGE_PATIENTS)) || []; }
+function savePatients(p) { localStorage.setItem(STORAGE_PATIENTS, JSON.stringify(p)); }
+function getExamTemplates() { return JSON.parse(localStorage.getItem(STORAGE_EXAMS_TEMPLATES)) || DEFAULT_EXAMS; }
+function saveExamTemplates(t) { localStorage.setItem(STORAGE_EXAMS_TEMPLATES, JSON.stringify(t)); }
+function getPatientExams() { return JSON.parse(localStorage.getItem(STORAGE_PATIENT_EXAMS)) || []; }
+function savePatientExams(e) { localStorage.setItem(STORAGE_PATIENT_EXAMS, JSON.stringify(e)); }
+function getInventory() { return JSON.parse(localStorage.getItem(STORAGE_INVENTORY)) || []; }
+function saveInventory(i) { localStorage.setItem(STORAGE_INVENTORY, JSON.stringify(i)); }
+function getSuppliers() { return JSON.parse(localStorage.getItem(STORAGE_SUPPLIERS)) || []; }
+function saveSuppliers(s) { localStorage.setItem(STORAGE_SUPPLIERS, JSON.stringify(s)); }
+
+function initData() {
+    if(!localStorage.getItem(STORAGE_USERS)) localStorage.setItem(STORAGE_USERS, JSON.stringify(DEFAULT_USERS));
+    if(!localStorage.getItem(STORAGE_EXAMS_TEMPLATES)) localStorage.setItem(STORAGE_EXAMS_TEMPLATES, JSON.stringify(DEFAULT_EXAMS));
+    if(!localStorage.getItem(STORAGE_PATIENTS)) localStorage.setItem(STORAGE_PATIENTS, JSON.stringify([
+        { id: "p1", nom: "Baptiste", prenom: "Jean", sexe: "Homme", menopause: "non", telephone: "+509 1234 5678", hasAssurance: true, assuranceName: "CNS" },
+        { id: "p2", nom: "Claire", prenom: "Marie", sexe: "Femme", menopause: "non", telephone: "+509 8765 4321", hasAssurance: false, assuranceName: null }
+    ]));
+    if(!localStorage.getItem(STORAGE_PATIENT_EXAMS)) localStorage.setItem(STORAGE_PATIENT_EXAMS, JSON.stringify([]));
+    if(!localStorage.getItem(STORAGE_INVENTORY)) localStorage.setItem(STORAGE_INVENTORY, JSON.stringify([
+        {id:"prod1", name:"Paracétamol 500mg", qty:150, supplier:"PharmaPlus", expiry:"2025-12-31"},
+        {id:"prod2", name:"Amoxicilline", qty:80, supplier:"MediSource", expiry:"2025-10-15"}
+    ]));
+    if(!localStorage.getItem(STORAGE_MOVEMENTS)) localStorage.setItem(STORAGE_MOVEMENTS, JSON.stringify([]));
+    if(!localStorage.getItem(STORAGE_SUPPLIERS)) localStorage.setItem(STORAGE_SUPPLIERS, JSON.stringify([
+        {id:"sup1", name:"PharmaPlus", contact:"+509 1234"},
+        {id:"sup2", name:"MediSource", contact:"+509 5678"}
+    ]));
+}
+
+function hasPermission(permission) {
+    if(!currentLoggedUser) return false;
+    const perms = {
+        admin: ["view_dashboard", "manage_patients", "manage_exams", "perform_exams", "manage_inventory", "manage_users", "search_records"],
+        techlabo: ["view_dashboard", "manage_patients", "perform_exams", "search_records"],
+        inventaire: ["view_dashboard", "manage_inventory"]
+    };
+    return perms[currentLoggedUser.role]?.includes(permission) || false;
+}
+
+function showPage(pageId) {
+    const pages = ["loginPage", "dashboardPage", "patientFormPage", "examSection", "examsLibraryPage", "examEditorPage", "inventoryPage", "resultViewPage", "searchPage", "userManagementPage"];
+    pages.forEach(p => document.getElementById(p)?.classList.add("hidden"));
+    document.getElementById(pageId)?.classList.remove("hidden");
+}
+
+function getPatientRefString(patient, paramDef) {
+    if(paramDef.type === "descriptive") return "Observation libre";
+    if(paramDef.type === "qualitative") return paramDef.refQuali || "Négatif";
+    if(!patient || patient.sexe === "Homme") return paramDef.refMale || "";
+    if(patient.sexe === "Femme" && patient.menopause === "menopause") return paramDef.refMenopause || paramDef.refFemale || "";
+    return paramDef.refFemale || "";
+}
+
+function evaluateQuantitative(value, ref) {
+    if(!value) return true;
+    let val = parseFloat(value);
+    if(isNaN(val)) return true;
+    if(ref && ref.includes("-")) {
+        let [min, max] = ref.split("-").map(parseFloat);
+        if(!isNaN(min) && !isNaN(max)) return val >= min && val <= max;
+    } else if(ref && ref.includes("<")) {
+        let max = parseFloat(ref.replace("<", ""));
+        if(!isNaN(max)) return val < max;
+    } else if(ref && ref.includes(">")) {
+        let min = parseFloat(ref.replace(">", ""));
+        if(!isNaN(min)) return val > min;
+    }
+    return true;
+}
+
+function evaluateQualitative(value, ref) {
+    if(!value) return true;
+    if(value === "Positif" && ref === "Négatif") return false;
+    if(value === "Négatif" && ref === "Négatif") return true;
+    return value === ref;
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+    showPage("dashboardPage");
+    const cards = [
+        { title: "➕ Patient", icon: "👤", action: "showPatientForm", perm: "manage_patients" },
+        { title: "🧪 Examens", icon: "🔬", action: "showExamSection", perm: "perform_exams" },
+        { title: "📚 Bibliothèque", icon: "📝", action: "showExamsLibrary", perm: "manage_exams" },
+        { title: "📦 Inventaire", icon: "💊", action: "showInventory", perm: "manage_inventory" },
+        { title: "🔎 Recherche", icon: "🔍", action: "showSearch", perm: "search_records" },
+        { title: "👥 Utilisateurs", icon: "👑", action: "showUserManagement", perm: "manage_users" }
+    ];
+    const allowed = cards.filter(c => hasPermission(c.perm));
+    document.getElementById("dashboardCards").innerHTML = allowed.map(c => `
+        <div class="card" onclick="${c.action}()">
+            <h3>${c.icon} ${c.title}</h3>
+            <button class="no-print">${c.icon} ${c.title}</button>
+        </div>
+    `).join('');
+    
+    const patients = getPatients();
+    document.getElementById("recentPatientsList").innerHTML = patients.slice(-5).reverse().map(p => `<li>${p.nom} ${p.prenom}</li>`).join('') || "<li>Aucun patient</li>";
+    
+    const inv = getInventory();
+    const alerts = inv.filter(p => p.qty < 20);
+    document.getElementById("stockAlertsList").innerHTML = alerts.length ? alerts.map(p => `<li>⚠️ ${p.name}: ${p.qty} restants</li>`).join('') : "<li>✅ Stock OK</li>";
+    
+    document.getElementById("loggedUserName").innerText = currentLoggedUser?.name || "Utilisateur";
+    const roleText = currentLoggedUser?.role === "admin" ? "👑 Admin" : (currentLoggedUser?.role === "techlabo" ? "🔬 Tech Labo" : "📦 Inventaire");
+    document.getElementById("userRoleBadge").innerText = roleText;
+    
+    document.getElementById("navDashboardBtn").style.display = "inline-block";
+    document.getElementById("navInventoryBtn").style.display = "inline-block";
+    document.getElementById("logoutBtn").style.display = "inline-block";
+}
+
+// ========== PATIENTS ==========
+window.showPatientForm = function() {
+    if(!hasPermission("manage_patients")) { alert("⛔ Permission refusée"); return; }
+    showPage("patientFormPage");
+    document.getElementById("patientNom").value = "";
+    document.getElementById("patientPrenom").value = "";
+    document.getElementById("patientBirth").value = "";
+    document.getElementById("patientSexe").value = "Homme";
+    document.getElementById("patientMenopause").disabled = true;
+    document.getElementById("patientPhone").value = "";
+    document.getElementById("assuranceNon").checked = true;
+    document.getElementById("assuranceNameField").classList.add("hidden");
+};
+
+document.getElementById("savePatientBtn")?.addEventListener("click", () => {
+    const nom = document.getElementById("patientNom").value.trim();
+    const prenom = document.getElementById("patientPrenom").value.trim();
+    if(!nom || !prenom) { alert("Nom et prénom requis"); return; }
+    const hasAssurance = document.getElementById("assuranceOui").checked;
+    let assuranceName = null;
+    if(hasAssurance) {
+        assuranceName = document.getElementById("assuranceName").value.trim();
+        if(!assuranceName) { alert("Nom assurance requis"); return; }
+    }
+    const patients = getPatients();
+    patients.push({
+        id: "p_" + Date.now(),
+        nom, prenom,
+        birth: document.getElementById("patientBirth").value,
+        sexe: document.getElementById("patientSexe").value,
+        menopause: document.getElementById("patientMenopause").value,
+        telephone: document.getElementById("patientPhone").value,
+        hasAssurance, assuranceName
+    });
+    savePatients(patients);
+    alert("Patient enregistré!");
+    renderDashboard();
+});
+
+// ========== EXAMENS ==========
+window.showExamSection = function() {
+    if(!hasPermission("perform_exams")) { alert("⛔ Permission refusée"); return; }
+    showPage("examSection");
+    const patients = getPatients();
+    document.getElementById("examPatientSelect").innerHTML = '<option value="">-- Patient --</option>' + patients.map(p => `<option value="${p.id}">${p.nom} ${p.prenom}</option>`).join('');
+    const templates = getExamTemplates();
+    document.getElementById("examTypeSelect").innerHTML = '<option value="">-- Examen --</option>' + templates.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+    document.getElementById("examDynamicForm").innerHTML = "";
+    document.getElementById("examRemarks").value = "";
+    document.getElementById("examTypeSelect").onchange = () => loadExamForm();
+    document.getElementById("examPatientSelect").onchange = () => loadExamForm();
+};
+
+function loadExamForm() {
+    const patientId = document.getElementById("examPatientSelect").value;
+    const examId = document.getElementById("examTypeSelect").value;
+    if(!patientId || !examId) { document.getElementById("examDynamicForm").innerHTML = "<p>Choisissez patient et examen</p>"; return; }
+    
+    const patient = getPatients().find(p => p.id === patientId);
+    const exam = getExamTemplates().find(t => t.id === examId);
+    if(!patient || !exam) return;
+    
+    currentExamParams = exam.parameters.map((p, idx) => ({
+        paramName: p.param, type: p.type || "quantitative",
+        ref: getPatientRefString(patient, p),
+        unit: p.unit || "", placeholder: p.placeholder || "",
+        interpretation: p.interpretation || "",
+        value: "", active: false, idx
+    }));
+    
+    let html = `<div style="background:#eef2ff; padding:15px; border-radius:20px; margin-bottom:20px;">
+        <strong>👤 Patient:</strong> ${patient.nom} ${patient.prenom}<br>
+        <strong>⚥ Sexe:</strong> ${patient.sexe}<br>
+        <strong>🔬 Examen:</strong> ${exam.name}
+    </div>
+    <table class="results-table"><thead><tr><th style="width:5%">✅</th><th>Paramètre</th><th>Résultat</th><th>Référence</th><th>Unité</th></tr></thead><tbody>`;
+    
+    exam.parameters.forEach((p, idx) => {
+        const isQuant = p.type === "quantitative";
+        const isQual = p.type === "qualitative";
+        const isDesc = p.type === "descriptive";
+        const refValue = getPatientRefString(patient, p);
+        const typeBadge = isQuant ? '<span class="type-badge type-quantitative">📊</span>' : (isQual ? '<span class="type-badge type-qualitative">✅</span>' : '<span class="type-badge type-descriptive">📝</span>');
+        
+        html += `<tr><td style="text-align:center"><input type="checkbox" class="exam-checkbox" data-idx="${idx}"></td>
+                  <td><strong>${escapeHtml(p.param)}</strong> ${typeBadge}</td>`;
+        
+        if(isQual) {
+            html += `<td><label><input type="radio" name="qual_${idx}" value="Positif" class="exam-qualitative" data-idx="${idx}"> Positif</label>
+                     <label style="margin-left:10px;"><input type="radio" name="qual_${idx}" value="Négatif" class="exam-qualitative" data-idx="${idx}" checked> Négatif</label></td>`;
+        } else if(isDesc) {
+            html += `<td><textarea class="exam-descriptive" data-idx="${idx}" rows="2" placeholder="${escapeHtml(p.placeholder || 'Observation...')}" style="width:100%"></textarea></td>`;
+        } else {
+            html += `<td><input type="text" class="exam-value" data-idx="${idx}" placeholder="Valeur" style="width:100%"></td>`;
+        }
+        html += `<td>${escapeHtml(refValue)}</td><td>${escapeHtml(isDesc ? "" : (p.unit || "-"))}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById("examDynamicForm").innerHTML = html;
+    
+    document.querySelectorAll(".exam-checkbox").forEach(chk => chk.addEventListener("change", (e) => { let idx = parseInt(chk.dataset.idx); if(!isNaN(idx)) currentExamParams[idx].active = chk.checked; }));
+    document.querySelectorAll(".exam-value").forEach(inp => inp.addEventListener("input", (e) => { let idx = parseInt(inp.dataset.idx); if(!isNaN(idx)) currentExamParams[idx].value = inp.value; }));
+    document.querySelectorAll(".exam-qualitative").forEach(radio => radio.addEventListener("change", (e) => { let idx = parseInt(radio.dataset.idx); if(!isNaN(idx) && radio.checked) currentExamParams[idx].value = radio.value; }));
+    document.querySelectorAll(".exam-descriptive").forEach(ta => ta.addEventListener("input", (e) => { let idx = parseInt(ta.dataset.idx); if(!isNaN(idx)) currentExamParams[idx].value = ta.value; }));
+}
+
+document.getElementById("saveExamResultsBtn")?.addEventListener("click", () => {
+    const patientId = document.getElementById("examPatientSelect").value;
+    const examId = document.getElementById("examTypeSelect").value;
+    const remarks = document.getElementById("examRemarks").value;
+    if(!patientId || !examId) { alert("Choisissez patient et examen"); return; }
+    
+    const patient = getPatients().find(p => p.id === patientId);
+    const exam = getExamTemplates().find(t => t.id === examId);
+    if(!patient || !exam) return;
+    
+    const activeResults = currentExamParams.filter(r => r.active && r.value);
+    if(activeResults.length === 0) { alert("Cochez au moins un paramètre et entrez un résultat"); return; }
+    
+    const results = activeResults.map(r => {
+        let isNormal = true;
+        let displayValue = r.value;
+        if(r.type === "quantitative") isNormal = evaluateQuantitative(r.value, r.ref);
+        else if(r.type === "qualitative") {
+            isNormal = evaluateQualitative(r.value, r.ref);
+            displayValue = r.value === "Positif" ? '<span class="positive-badge">Positif</span>' : '<span class="negative-badge">Négatif</span>';
+        }
+        return { paramName: r.paramName, type: r.type, value: r.value, displayValue, reference: r.ref, unit: r.unit, interpretation: r.interpretation, normal: isNormal };
+    });
+    
+    const abnormal = results.some(r => !r.normal && r.type !== "descriptive");
+    const examRecord = {
+        id: "exam_" + Date.now(), patientId, patientNom: patient.nom, patientPrenom: patient.prenom,
+        patientSexe: patient.sexe, patientMenopause: patient.menopause || "non",
+        examId: exam.id, examName: exam.name,
+        date: new Date().toISOString().split('T')[0], dateTime: new Date().toLocaleString(),
+        results, remarks: remarks || "", globalStatus: abnormal ? "Anormal" : "Normal"
+    };
+    const exams = getPatientExams();
+    exams.push(examRecord);
+    savePatientExams(exams);
+    alert("Examen enregistré!");
+    showFinalResultView(examRecord);
+});
+
+function showFinalResultView(exam) {
+    showPage("resultViewPage");
+    let statusClass = exam.globalStatus === "Anormal" ? "status-abnormal" : "status-normal";
+    let html = `<div style="text-align:center; margin-bottom:20px;">
+                    <h2>Tanie's Hospital Center</h2>
+                    <h4>Laboratoire d'Analyses Médicales</h4>
+                    <hr>
+                </div>
+                <div style="background:#f8fafc; padding:15px; border-radius:16px; margin-bottom:20px;">
+                    <div><strong>👤 Patient:</strong> ${exam.patientNom} ${exam.patientPrenom}</div>
+                    <div><strong>⚥ Sexe:</strong> ${exam.patientSexe}</div>
+                    <div><strong>🔬 Examen:</strong> ${exam.examName}</div>
+                    <div><strong>📅 Date:</strong> ${exam.date}</div>
+                    <div><strong>📊 Statut:</strong> <span class="status-badge ${statusClass}">${exam.globalStatus}</span></div>
+                </div>
+                <table class="results-table">
+                    <thead><tr><th>Paramètre</th><th>Résultat</th><th>Référence</th><th>Unité</th><th>Indicateur</th></tr></thead>
+                    <tbody>`;
+    exam.results.forEach(r => {
+        let rowClass = r.normal ? "normal-row" : "abnormal-row";
+        if(r.type === "descriptive") rowClass = "descriptive-row";
+        let indicator = !r.normal && r.type !== "descriptive" ? "⚠️ Anormal" : (r.type === "descriptive" ? "📝 Observation" : "✅ Normal");
+        html += `<tr class="${rowClass}">
+                    <td><strong>${escapeHtml(r.paramName)}</strong></td>
+                    <td>${r.displayValue || escapeHtml(r.value)}</div></td>
+                    <td>${escapeHtml(r.reference)}</div></td>
+                    <td>${escapeHtml(r.unit)}</div></td>
+                    <td>${indicator}</div>
+                  </tr>`;
+    });
+    if(exam.remarks && exam.remarks.trim() !== "") {
+        html += `<tr style="background:#fef9e6;"><td colspan="5" style="padding:15px;"><strong>📝 Remarques du laboratoire :</strong><br>${escapeHtml(exam.remarks)}</td></tr>`;
+    }
+    html += `</tbody>~
+            <div class="report-footer" style="margin-top:20px; text-align:center; font-size:0.7rem; color:#666;">
+                <p>Document généré par Tanie's Hospital Center - Laboratoire d'Analyses Médicales</p>
+                <p>Ce document fait foi pour toute procédure médicale</p>
+            </div>`;
+    document.getElementById("finalResultContainer").innerHTML = html;
+    window.currentExam = exam;
+}
+
+// ========== BIBLIOTHÈQUE EXAMENS ==========
+window.showExamsLibrary = function() {
+    if(!hasPermission("manage_exams")) { alert("⛔ Permission refusée"); return; }
+    showPage("examsLibraryPage");
+    const templates = getExamTemplates();
+    document.getElementById("examsListContainer").innerHTML = templates.map(exam => `
+        <div class="exam-item"><span><strong>${escapeHtml(exam.name)}</strong> (${exam.parameters.length} paramètres)</span>
+        <div class="btn-group"><button class="small secondary" onclick='openExamEditor("${exam.id}")'>✏️ Modifier</button>
+        <button class="small danger" onclick='deleteExam("${exam.id}")'>🗑️ Supprimer</button></div></div>
+    `).join('');
+};
+
+window.openExamEditor = function(examId) {
+    const templates = getExamTemplates();
+    currentEditingExam = templates.find(t => t.id === examId);
+    if(currentEditingExam) {
+        editingParameters = JSON.parse(JSON.stringify(currentEditingExam.parameters));
+        document.getElementById("examName").value = currentEditingExam.name;
+        document.getElementById("deleteExamFromEditorBtn").classList.remove("hidden");
+    } else {
+        editingParameters = [];
+        document.getElementById("examName").value = "";
+        document.getElementById("deleteExamFromEditorBtn").classList.add("hidden");
+    }
+    renderParametersEditor();
+    showPage("examEditorPage");
+};
+
+window.deleteExam = function(examId) {
+    if(confirm("Supprimer cet examen ?")) {
+        saveExamTemplates(getExamTemplates().filter(t => t.id !== examId));
+        showExamsLibrary();
+        alert("Examen supprimé");
+    }
+};
+
+function renderParametersEditor() {
+    const container = document.getElementById("parametersList");
+    container.innerHTML = editingParameters.map((p, idx) => `
+        <div class="param-row">
+            <input type="text" placeholder="Nom" value="${escapeHtml(p.param)}" data-idx="${idx}" data-field="param" style="width:150px">
+            <select data-idx="${idx}" data-field="type">
+                <option value="quantitative" ${p.type !== "qualitative" && p.type !== "descriptive" ? "selected" : ""}>📊 Quantitatif</option>
+                <option value="qualitative" ${p.type === "qualitative" ? "selected" : ""}>✅ Qualitatif</option>
+                <option value="descriptive" ${p.type === "descriptive" ? "selected" : ""}>📝 Descriptif</option>
+            </select>
+            ${p.type !== "qualitative" && p.type !== "descriptive" ? `
+                <input type="text" placeholder="Réf. Homme" value="${escapeHtml(p.refMale || '')}" data-idx="${idx}" data-field="refMale" style="width:100px">
+                <input type="text" placeholder="Réf. Femme" value="${escapeHtml(p.refFemale || '')}" data-idx="${idx}" data-field="refFemale" style="width:100px">
+                <input type="text" placeholder="Réf. Ménopause" value="${escapeHtml(p.refMenopause || '')}" data-idx="${idx}" data-field="refMenopause" style="width:100px">
+                <input type="text" placeholder="Unité" value="${escapeHtml(p.unit || '')}" data-idx="${idx}" data-field="unit" style="width:80px">
+            ` : p.type === "qualitative" ? `
+                <input type="text" placeholder="Référence" value="${escapeHtml(p.refQuali || 'Négatif')}" data-idx="${idx}" data-field="refQuali" style="width:120px">
+                <input type="text" placeholder="Interprétation" value="${escapeHtml(p.interpretation || '')}" data-idx="${idx}" data-field="interpretation" style="width:180px">
+            ` : `
+                <input type="text" placeholder="Exemple" value="${escapeHtml(p.placeholder || '')}" data-idx="${idx}" data-field="placeholder" style="width:200px">
+            `}
+            <button class="small danger" onclick="removeParameter(${idx})">🗑️</button>
+        </div>
+    `).join('');
+    
+    document.querySelectorAll("#parametersList select").forEach(sel => sel.addEventListener("change", (e) => {
+        let idx = parseInt(sel.dataset.idx);
+        if(!isNaN(idx)) editingParameters[idx].type = sel.value;
+        renderParametersEditor();
+    }));
+    document.querySelectorAll("#parametersList input").forEach(inp => inp.addEventListener("change", (e) => {
+        let idx = parseInt(inp.dataset.idx);
+        let field = inp.dataset.field;
+        if(!isNaN(idx) && editingParameters[idx]) editingParameters[idx][field] = inp.value;
+    }));
+}
+
+window.removeParameter = function(idx) { editingParameters.splice(idx,1); renderParametersEditor(); };
+document.getElementById("addParameterBtn")?.addEventListener("click", () => {
+    editingParameters.push({ param: "", type: "quantitative", refMale: "", refFemale: "", refMenopause: "", unit: "", refQuali: "Négatif", interpretation: "", placeholder: "" });
+    renderParametersEditor();
+});
+document.getElementById("saveExamBtn")?.addEventListener("click", () => {
+    const name = document.getElementById("examName").value.trim();
+    if(!name) { alert("Nom requis"); return; }
+    const validParams = editingParameters.filter(p => p.param && p.param.trim());
+    if(!validParams.length) { alert("Ajoutez au moins un paramètre"); return; }
+    let templates = getExamTemplates();
+    if(currentEditingExam) {
+        let idx = templates.findIndex(t => t.id === currentEditingExam.id);
+        if(idx !== -1) { templates[idx].name = name; templates[idx].parameters = validParams; }
+    } else {
+        templates.push({ id: "exam_" + Date.now(), name, parameters: validParams });
+    }
+    saveExamTemplates(templates);
+    alert("Examen sauvegardé!");
+    showExamsLibrary();
+});
+
+// ========== INVENTAIRE ==========
+window.showInventory = function() {
+    if(!hasPermission("manage_inventory")) { alert("⛔ Permission refusée"); return; }
+    showPage("inventoryPage");
+    renderInventory();
+};
+
+function renderInventory() {
+    const inv = getInventory();
+    document.getElementById("inventoryList").innerHTML = inv.map(p => `<tr>
+        <td>${escapeHtml(p.name)}</div></td>
+        <td>${escapeHtml(p.supplier || '')}</div></td>
+        <td>${p.qty}</div></td>
+        <td>${p.expiry || ''}</div></td>
+        <td><button class="small danger" onclick="deleteProduct('${p.id}')">🗑️</button></div>
+     </tr>`).join('');
+    
+    document.getElementById("entreeProduct").innerHTML = inv.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+    document.getElementById("sortieProduct").innerHTML = inv.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.qty})</option>`).join('');
+    
+    const suppliers = getSuppliers();
+    document.getElementById("entreeFournisseur").innerHTML = suppliers.map(f => `<option value="${escapeHtml(f.name)}">${escapeHtml(f.name)}</option>`).join('');
+    document.getElementById("fournisseursList").innerHTML = suppliers.map(f => `
+        <div class="user-card"><div><strong>${escapeHtml(f.name)}</strong><br>📞 ${escapeHtml(f.contact || '')}</div>
+        <button class="small danger" onclick="deleteFournisseur('${f.id}')">🗑️</button></div>
+    `).join('');
+}
+
+window.deleteProduct = function(id) { saveInventory(getInventory().filter(p => p.id !== id)); renderInventory(); };
+window.deleteFournisseur = function(id) { saveSuppliers(getSuppliers().filter(f => f.id !== id)); renderInventory(); };
+
+// ========== RECHERCHE ==========
+window.showSearch = function() {
+    if(!hasPermission("search_records")) { alert("⛔ Permission refusée"); return; }
+    showPage("searchPage");
+};
+
+document.getElementById("performSearchBtn")?.addEventListener("click", () => {
+    const nom = document.getElementById("searchNom").value.toLowerCase();
+    const exams = getPatientExams().filter(e => e.patientNom.toLowerCase().includes(nom));
+    document.getElementById("searchResultsList").innerHTML = exams.length ? exams.map(e => `
+        <div style="cursor:pointer; padding:10px; background:#f0f0f0; margin:5px; border-radius:12px;" onclick='showFinalResultView(${JSON.stringify(e).replace(/"/g, '&quot;')})'>
+            📄 ${e.patientNom} ${e.patientPrenom} - ${e.examName} (${e.date}) - ${e.globalStatus}
+        </div>
+    `).join('') : "<p>Aucun résultat</p>";
+});
+
+// ========== UTILISATEURS ==========
+window.showUserManagement = function() {
+    if(!hasPermission("manage_users")) { alert("⛔ Permission refusée"); return; }
+    showPage("userManagementPage");
+    const users = getUsers();
+    document.getElementById("usersListContainer").innerHTML = users.map(user => `
+        <div class="user-card"><div><strong>${escapeHtml(user.name)}</strong><br>📧 ${escapeHtml(user.email)}<br><span class="role-badge">${user.role}</span></div>
+        <button class="small danger" onclick="deleteUser('${user.id}')">🗑️</button></div>
+    `).join('');
+};
+
+window.deleteUser = function(id) {
+    if(confirm("Supprimer cet utilisateur?")) {
+        saveUsers(getUsers().filter(u => u.id !== id));
+        showUserManagement();
+        alert("Utilisateur supprimé");
+    }
+};
+
+// ========== ÉVÉNEMENTS GÉNÉRAUX ==========
+document.getElementById("loginBtn")?.addEventListener("click", () => {
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value.trim();
+    const user = getUsers().find(u => u.email === email && u.password === password);
+    if(user) {
+        currentLoggedUser = user;
+        document.getElementById("loginError").classList.add("hidden");
+        renderDashboard();
+    } else {
+        document.getElementById("loginError").innerText = "Email ou mot de passe incorrect";
+        document.getElementById("loginError").classList.remove("hidden");
+    }
+});
+
+document.getElementById("navDashboardBtn")?.addEventListener("click", renderDashboard);
+document.getElementById("navInventoryBtn")?.addEventListener("click", () => showInventory());
+document.getElementById("logoutBtn")?.addEventListener("click", () => { currentLoggedUser = null; location.reload(); });
+document.getElementById("patientSexe")?.addEventListener("change", function() { document.getElementById("patientMenopause").disabled = this.value !== "Femme"; });
+document.getElementById("assuranceOui")?.addEventListener("change", () => document.getElementById("assuranceNameField").classList.remove("hidden"));
+document.getElementById("assuranceNon")?.addEventListener("change", () => document.getElementById("assuranceNameField").classList.add("hidden"));
+
+document.getElementById("printResultBtn")?.addEventListener("click", () => window.print());
+document.getElementById("exportPDFBtn")?.addEventListener("click", () => { 
+    if(window.currentExam) {
+        html2pdf().from(document.getElementById("finalResultContainer")).set({ 
+            filename: `examen_${window.currentExam.id || 'resultat'}.pdf`,
+            margin: [0.5, 0.5, 0.5, 0.5],
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, letterRendering: true },
+            jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        }).save(); 
+    }
+});
+
+document.getElementById("exportExcelBtn")?.addEventListener("click", () => { 
+    if(window.currentExam?.results) { 
+        let ws = XLSX.utils.json_to_sheet(window.currentExam.results.map(r => ({ 
+            Paramètre: r.paramName, 
+            Résultat: r.value, 
+            Référence: r.reference, 
+            Unité: r.unit, 
+            Normal: r.normal ? "Oui" : "Non" 
+        })));
+        let wb = XLSX.utils.book_new(); 
+        XLSX.utils.book_append_sheet(wb, ws, "Resultats"); 
+        XLSX.writeFile(wb, `examen_${window.currentExam.id || 'resultat'}.xlsx`); 
+    }
+});
+
+const closeBtns = ["closePatientForm", "closeExamSection", "closeExamsLibrary", "closeEditor", "closeResultView", "closeSearchBtn", "closeInventory", "closeUserManagement"];
+closeBtns.forEach(id => document.getElementById(id)?.addEventListener("click", renderDashboard));
+
+document.getElementById("createNewExamBtn")?.addEventListener("click", () => { 
+    currentEditingExam = null; 
+    editingParameters = []; 
+    document.getElementById("examName").value = ""; 
+    document.getElementById("deleteExamFromEditorBtn").classList.add("hidden"); 
+    renderParametersEditor(); 
+    showPage("examEditorPage"); 
+});
+
+document.getElementById("addProductBtn")?.addEventListener("click", () => { 
+    let name = prompt("Nom du produit"); 
+    if(name) { 
+        let inv = getInventory(); 
+        inv.push({ id: "prod_" + Date.now(), name, qty: 0, supplier: "", expiry: "" });
+        saveInventory(inv); 
+        renderInventory(); 
+    } 
+});
+
+document.getElementById("validateEntreeBtn")?.addEventListener("click", () => {
+    let pid = document.getElementById("entreeProduct").value, qty = parseInt(document.getElementById("entreeQty").value);
+    let four = document.getElementById("entreeFournisseur").value, expiry = document.getElementById("entreePeremption").value;
+    let inv = getInventory();
+    let p = inv.find(i => i.id === pid);
+    if(p && qty > 0) {
+        p.qty += qty;
+        p.supplier = four;
+        if(expiry) p.expiry = expiry;
+        saveInventory(inv);
+        alert("Entrée enregistrée");
+        renderInventory();
+    } else alert("Quantité invalide");
+});
+
+document.getElementById("validateSortieBtn")?.addEventListener("click", () => {
+    let pid = document.getElementById("sortieProduct").value, qty = parseInt(document.getElementById("sortieQty").value);
+    let dir = document.getElementById("sortieDirection").value, dest = document.getElementById("sortieDestinataire").value;
+    let inv = getInventory();
+    let p = inv.find(i => i.id === pid);
+    if(p && p.qty >= qty && qty > 0) {
+        p.qty -= qty;
+        saveInventory(inv);
+        alert("Sortie enregistrée");
+        renderInventory();
+    } else alert("Stock insuffisant");
+});
+
+document.getElementById("addFournisseurBtn")?.addEventListener("click", () => {
+    let name = prompt("Nom fournisseur"), contact = prompt("Contact");
+    if(name) {
+        let fours = getSuppliers();
+        fours.push({ id: "sup_" + Date.now(), name, contact });
+        saveSuppliers(fours);
+        renderInventory();
+    }
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".tab-content").forEach(t => t.classList.add("hidden"));
+    document.getElementById(btn.dataset.tab + "Tab").classList.remove("hidden");
+}));
+
+// Modal utilisateur
+const modal = document.getElementById("addUserModal");
+document.getElementById("openAddUserModalBtn")?.addEventListener("click", () => modal.classList.remove("hidden"));
+document.getElementById("confirmAddUserBtn")?.addEventListener("click", () => {
+    let name = document.getElementById("newUserName").value.trim(), email = document.getElementById("newUserEmail").value.trim();
+    let pwd = document.getElementById("newUserPassword").value.trim(), role = document.getElementById("newUserRole").value;
+    if(!name || !email || !pwd) { alert("Remplir tous les champs"); return; }
+    if(pwd.length < 4) { alert("Mot de passe minimum 4 caractères"); return; }
+    if(!email.includes('@')) { alert("Email invalide"); return; }
+    
+    let users = getUsers();
+    if(users.find(u => u.email === email)) { alert("Email existe déjà"); return; }
+    users.push({ id: "u" + Date.now(), name, email, password: pwd, role });
+    saveUsers(users);
+    alert("Utilisateur ajouté!");
+    modal.classList.add("hidden");
+    if(hasPermission("manage_users")) showUserManagement();
+});
+document.getElementById("cancelAddUserBtn")?.addEventListener("click", () => modal.classList.add("hidden"));
+window.addEventListener("click", (e) => { if(e.target === modal) modal.classList.add("hidden"); });
+
+window.selectUser = function(email, pwd) { document.getElementById("loginEmail").value = email; document.getElementById("loginPassword").value = pwd; };
+function escapeHtml(str) { if(!str) return ""; return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m])); }
+
+initData();
+showPage("loginPage");
+</script>
+</body>
+</html>
